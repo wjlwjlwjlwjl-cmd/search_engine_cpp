@@ -15,25 +15,47 @@ public class Parser {
     }
 
     public void run() throws Exception{
-        enumFiles();
-        System.out.printf("共%d份html文档加载完成，开始解析文件内容\n", htmlFiles.size());
-        parseHtml();
-        System.out.printf("共%d份文档解析完成，开始制作正排索引\n", docInfos.size());
+        System.out.println("是否从文件恢复索引?");
+        System.out.println("[1] 从文件恢复");
+        System.out.println("[2] 重新制作");
+        System.out.print(">>");
+
+        Scanner scanner = new Scanner(System.in);
+        int option = scanner.nextInt();
 
         Index index = new Index();
-        index.makeForwardIndex(docInfos);
-        System.out.println("正排索引制作完成，开始制作倒排索引");
-        index.makeInvertedIndex(docInfos);
-        System.out.println("倒排索引制作完成");
+        if(option == 2){
+            enumFiles();
+            System.out.printf("共%d份html文档加载完成，开始解析文件内容\n", htmlFiles.size());
+            parseHtml();
+            System.out.printf("共%d份文档解析完成，开始制作正排索引\n", docInfos.size());
 
-        ArrayList<ForwardIndexItem> forwardIndex = index.getForwardIndex();
-        HashMap<String, ArrayList<InvertedIndexItem>> invertedIndex = index.getInvertedIndex();
-        for(Map.Entry<String, ArrayList<InvertedIndexItem>> entry: invertedIndex.entrySet()){
-            System.out.println(entry.getKey());
-            for(InvertedIndexItem invertedIndexItem: entry.getValue()){
-                System.out.printf("[fileName]: %s, [fileId]: %d, [weight]: %d\n", forwardIndex.get(invertedIndexItem.getFileId()).getTitle(), invertedIndexItem.getFileId(), invertedIndexItem.getWeight());
+            index.makeForwardIndex(docInfos);
+            System.out.println("正排索引制作完成，开始制作倒排索引");
+            index.makeInvertedIndex(docInfos);
+            System.out.println("倒排索引制作完成");
+
+            if(index.save()){
+                System.out.println("索引文件保存成功");
+            }
+            else{
+                System.out.println("索引文件保存失败");
             }
         }
+        else if(option == 1){
+            if(index.load()){
+                System.out.println("加载索引文件成功");
+            }
+            else{
+                System.out.println("加载索引文件失败");
+            }
+        }
+        else{
+            System.out.println("未定义的选择");
+        }
+
+        System.out.printf("正排索引数量%d\n", index.getForwardIndex().size());
+        System.out.printf("倒排索引数量%d\n", index.getInvertedIndex().size());
     }
 
     //收集所有文件
@@ -72,7 +94,7 @@ public class Parser {
                 try{
                     synchronized (lock){
                         docInfos.add(new DocInfo(parseTitle(file), parseUrl(file), parseContent(file)));
-                        System.out.printf("[%s]，解析第%d份文档\n", Thread.currentThread(), docInfos.size());
+                        System.out.printf("\r[%s]，解析第%d份文档", Thread.currentThread(), docInfos.size());
                     }
                 }
                 catch(Exception e){
@@ -85,6 +107,7 @@ public class Parser {
         }
         try{
             countDownLatch.await();
+            System.out.println();
         }
         catch(Exception e){
             System.out.println(e);
@@ -108,34 +131,5 @@ public class Parser {
     public String parseContent(File file) throws IOException{
         org.jsoup.nodes.Document document = Jsoup.parse(file);
         return document.body().text();
-        /*
-        boolean isCopy = true;
-        StringBuilder content = new StringBuilder();
-        try(BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8), 2048)){
-            while(true){
-                int item = bufferedReader.read();
-                if(item == -1){
-                    break;
-                }
-                char ch = (char)item;
-                if(isCopy){
-                    if(ch == '<'){
-                        isCopy = false;
-                        continue;
-                    }
-                    if(ch == '\n' || ch == '\r') continue;
-                    content.append(ch);
-                }
-                else{
-                    if(ch == '>'){
-                        isCopy = true;
-                    }
-                }
-            }
-        }
-        catch(Exception e){
-            System.out.println(e.getMessage());
-        }
-        return content.toString();*/
     }
 }
