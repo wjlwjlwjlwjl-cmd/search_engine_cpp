@@ -2,9 +2,9 @@ package com.wjl.parse;
 
 import com.wjl.constants.Constants;
 import com.wjl.entity.DocInfo;
+import com.wjl.search.Search;
 import org.jsoup.Jsoup;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.PostConstruct;
@@ -20,6 +20,8 @@ public class Parser {
 
     @Autowired
     Index index;
+    @Autowired
+    Search search;
 
     @Autowired
     private org.springframework.core.env.Environment environment;
@@ -128,7 +130,9 @@ public class Parser {
     public String parseUrl(File file){
         //本地目录：C:/data/html-book-20250209/reference/en/cpp/error/error_code/default_error_condition.html
         //远端url：https://en.cppreference.com/cpp/error/error_code/default_error_condition
-        return Constants.REMOTE_URL_PREFIX + file.getAbsolutePath().substring(Constants.FILE_PATH.length(), file.getAbsolutePath().length() - 5);
+        String url =  Constants.REMOTE_URL_PREFIX + file.getAbsolutePath().substring(Constants.FILE_PATH.length(), file.getAbsolutePath().length() - 5);
+        url = url.replace("\\", "/");
+        return url;
     }
 
     //解析出正文

@@ -19,6 +19,7 @@ public class Search {
     private HashMap<String, HashMap<Integer, Integer>> invertedIndex = new HashMap<>();
 
     public List<Result> search(String query){
+        long begin = System.currentTimeMillis();
         this.forwardIndex = index.getForwardIndex();
         this.invertedIndex = index.getInvertedIndex();
 
@@ -74,20 +75,55 @@ public class Search {
         });
 
         //整理出返回结果
-        for(int i = 0; i < retTemp.size(); i++){
-            int fileId = retTemp.get(i).fileId;
-            DocInfo docInfo = forwardIndex.get(fileId);
+        for(int i = 0; i < Math.min(retTemp.size(), 10); i++){
+            int fileId = retTemp.get(i).fileId; //文档id
+            DocInfo docInfo = forwardIndex.get(fileId); //从正排索引获取正文
+
             String title = docInfo.getTitle();
             String url = docInfo.getUrl();
-            String desc = genDesc(docInfo.getContent());
+            String desc = genDesc(docInfo.getContent(), terms); //文档正文，搜索请求分词
+
             Result result = new Result(title, url, desc);
             retList.add(result);
         }
 
+        long end = System.currentTimeMillis();
+        System.out.println("当前查询消耗" + (end - begin) + "ms");
+
         return retList;
     }
 
-    public String genDesc(String content){
-        return content.substring(0, 60);
+    public String genDesc(String content, List<Term> queryWords){
+        String desc = "";
+        org.ansj.domain.Result rets = ToAnalysis.parse(content);
+
+        HashSet<String> querySet = new HashSet<>();
+        for(Term term: queryWords){
+            querySet.add(term.getName());
+        }
+
+        for(Term term: rets){
+            String wordInDoc = term.getName();
+            if(querySet.contains(wordInDoc)){
+                int pos = term.getOffe(); //该字符串在原字符串里的起始下标
+                String preStr = "";
+                if(pos < 60){
+                    preStr = content.substring(0, pos);
+                }
+                else{
+                    preStr = content.substring(pos - 60, pos);
+                }
+                desc = preStr + wordInDoc;
+                if(desc.length() < 150){
+                    String sufStr = "";
+                    pos = pos + wordInDoc.length();
+                    sufStr = content.substring(pos);
+                    if(sufStr.length() > 60) sufStr = sufStr.substring(0, 60);
+                    desc += sufStr;
+                }
+                break;
+            }
+        }
+        return desc;
     }
 }
