@@ -1,26 +1,27 @@
-import lombok.Data;
+package com.wjl.parse;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.wjl.entity.DocInfo;
 import lombok.Getter;
 import org.ansj.domain.Result;
 import org.ansj.domain.Term;
 import org.ansj.splitWord.analysis.ToAnalysis;
-import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.ObjectMapper;
+import org.springframework.stereotype.Component;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
+@Component
 @Getter
 public class Index {
     //正排索引 fileId(下标) -> fileContent
     private ArrayList<DocInfo> forwardIndex = new ArrayList<>();
 
     //倒排索引 word -> fileId + weight...
-    private HashMap<String, HashMap<Integer, InvertedIndexItem>> invertedIndex = new HashMap<>();
+    private HashMap<String, HashMap<Integer, Integer>> invertedIndex = new HashMap<>();
 
     //检查分词合法性
     private boolean hasBrokenSurrogate(String s) {
@@ -73,22 +74,18 @@ public class Index {
                 continue;
             }
             if(invertedIndex.containsKey(word)){
-                HashMap<Integer, InvertedIndexItem> items = invertedIndex.get(word);
+                HashMap<Integer, Integer> items = invertedIndex.get(word);
 
                 if(items.containsKey(fileId)){
-                    items.get(fileId).setWeight(items.get(fileId).getWeight() + weight);
+                    items.put(fileId, items.get(fileId) + weight);
                 }
                 else{
-                    items.put(fileId, new InvertedIndexItem(fileId, weight));
+                    items.put(fileId, weight);
                 }
             }
             else{
-                HashMap<Integer, InvertedIndexItem> items = new HashMap<>();
-
-                InvertedIndexItem invertedIndexItem = new InvertedIndexItem();
-                invertedIndexItem.setWeight(weight);
-                invertedIndexItem.setFileId(fileId);
-                items.put(fileId, invertedIndexItem);
+                HashMap<Integer, Integer> items = new HashMap<>();
+                items.put(fileId, weight);
 
                 invertedIndex.put(word, items);
             }
@@ -97,6 +94,9 @@ public class Index {
 
     //储存索引
     public boolean save(){
+        File index = new File("./index");
+        index.mkdirs();
+
         File forwardIndexFile = new File("./index/forward.txt");
         File invertedIndexFile = new File("./index/inverted.txt");
 
@@ -108,11 +108,11 @@ public class Index {
         }
 
         ObjectMapper objectMapper = new ObjectMapper();
-        try(FileOutputStream fOut = new FileOutputStream(forwardIndexFile); FileOutputStream iOut = new FileOutputStream(invertedIndexFile)){
-            objectMapper.writeValue(fOut, forwardIndex);
-            objectMapper.writeValue(iOut, invertedIndex);
+        try{
+            objectMapper.writeValue(forwardIndexFile, forwardIndex);
+            objectMapper.writeValue(invertedIndexFile, invertedIndex);
         }
-        catch(IOException e){
+        catch(Exception e){
             e.printStackTrace();
         }
         return true;
@@ -129,11 +129,11 @@ public class Index {
         }
 
         ObjectMapper objectMapper = new ObjectMapper();
-        try(FileInputStream fIn = new FileInputStream(forwardIndexFile); FileInputStream iIn = new FileInputStream(invertedIndexFile)){
+        try{
             forwardIndex = objectMapper.readValue(forwardIndexFile, new TypeReference<ArrayList<DocInfo>>(){});
-            invertedIndex = objectMapper.readValue(invertedIndexFile, new TypeReference<HashMap<String, HashMap<Integer, InvertedIndexItem>>>(){});
+            invertedIndex = objectMapper.readValue(invertedIndexFile, new TypeReference<HashMap<String, HashMap<Integer, Integer>>>(){});
         }
-        catch(IOException e){
+        catch(Exception e){
             e.printStackTrace();
         }
         return true;

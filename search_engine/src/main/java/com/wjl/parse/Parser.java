@@ -1,29 +1,36 @@
-import org.jsoup.Jsoup;
+package com.wjl.parse;
 
+import com.wjl.constants.Constants;
+import com.wjl.entity.DocInfo;
+import org.jsoup.Jsoup;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import javax.annotation.PostConstruct;
 import java.io.*;
 import java.util.*;
 import java.util.concurrent.*;
 
+@Component
 public class Parser {
     private final ArrayList<File> htmlFiles = new ArrayList<>();
     private final ArrayList<DocInfo> docInfos = new ArrayList<>();
     private final Object lock = new Object();
 
-    public static void main(String[] args) throws Exception{
-        Parser parser = new Parser();
-        parser.run();
-    }
+    @Autowired
+    Index index;
 
-    public void run() throws Exception{
-        System.out.println("是否从文件恢复索引?");
-        System.out.println("[1] 从文件恢复");
-        System.out.println("[2] 重新制作");
-        System.out.print(">>");
+    @Autowired
+    private org.springframework.core.env.Environment environment;
 
+    @PostConstruct
+    public void init(){
+        System.out.printf("是否重新制作索引？1.加载旧有文件 2.重新制作索引\n>>");
         Scanner scanner = new Scanner(System.in);
-        int option = scanner.nextInt();
+        int option = Integer.parseInt(scanner.nextLine());
 
-        Index index = new Index();
+        System.out.println(option);
         if(option == 2){
             enumFiles();
             System.out.printf("共%d份html文档加载完成，开始解析文件内容\n", htmlFiles.size());
@@ -53,9 +60,6 @@ public class Parser {
         else{
             System.out.println("未定义的选择");
         }
-
-        System.out.printf("正排索引数量%d\n", index.getForwardIndex().size());
-        System.out.printf("倒排索引数量%d\n", index.getInvertedIndex().size());
     }
 
     //收集所有文件
