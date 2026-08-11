@@ -1,4 +1,4 @@
 spring:
   application:
-    name: serach_engine
+    name: search_engine
 remake-index: 2

@@ -5,6 +5,7 @@ import com.wjl.entity.DocInfo;
 import com.wjl.search.Search;
 import org.jsoup.Jsoup;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.PostConstruct;
@@ -20,19 +21,14 @@ public class Parser {
 
     @Autowired
     Index index;
-    @Autowired
-    Search search;
+    @Value("${remake-index:1}")
+    private int option;
 
     @Autowired
     private org.springframework.core.env.Environment environment;
 
     @PostConstruct
     public void init(){
-        System.out.printf("是否重新制作索引？1.加载旧有文件 2.重新制作索引\n>>");
-        Scanner scanner = new Scanner(System.in);
-        int option = Integer.parseInt(scanner.nextLine());
-
-        System.out.println(option);
         if(option == 2){
             enumFiles();
             System.out.printf("共%d份html文档加载完成，开始解析文件内容\n", htmlFiles.size());
