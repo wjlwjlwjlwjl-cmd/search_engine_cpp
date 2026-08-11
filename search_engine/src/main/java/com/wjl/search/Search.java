@@ -88,7 +88,7 @@ public class Search {
         }
 
         long end = System.currentTimeMillis();
-        System.out.println("当前查询消耗" + (end - begin) + "ms");
+        System.out.println("当前查询（" + query + "）消耗" + (end - begin) + "ms");
 
         return retList;
     }
